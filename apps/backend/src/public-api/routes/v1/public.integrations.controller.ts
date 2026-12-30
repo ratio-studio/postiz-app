@@ -335,6 +335,20 @@ export class PublicIntegrationsController {
         picture: integration.picture,
         disabled: integration.disabled,
         profile: integration.profile,
+        // Page-pick providers (Facebook, Instagram, LinkedIn Page, YouTube, ...)
+        // save a placeholder named after the signed-in user until the Page or
+        // channel is chosen. Expose that state, the same way the app's own
+        // integrations list does, so API clients wait for the pick instead of
+        // treating the placeholder as a connected channel.
+        inBetweenSteps:
+          !!integration.inBetweenSteps ||
+          this._integrationService.needsPageSelection(
+            integration,
+            this._integrationManager.getSocialIntegration(
+              integration.providerIdentifier
+            )
+          ),
+        refreshNeeded: !!integration.refreshNeeded,
         customer: integration.customer
           ? {
               id: integration.customer.id,
@@ -349,7 +363,8 @@ export class PublicIntegrationsController {
   async getIntegrationUrl(
     @Param('integration') integration: string,
     @Query('refresh') refresh: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @Query('singlePage') singlePage?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     if (
@@ -407,6 +422,12 @@ export class PublicIntegrationsController {
         'EX',
         3600
       );
+      // Opt-in: keep the page picker to one Page or channel, like a connect
+      // link without allowMultiple. API callers that track one new channel
+      // per connection need this; without the flag nothing changes.
+      if (singlePage === 'true') {
+        await ioRedis.set(`singlePage:${state}`, '1', 'EX', 3600);
+      }
 
       return { url };
     } catch (err) {
