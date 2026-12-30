@@ -255,6 +255,12 @@ export class PublicIntegrationsController {
         picture: integration.picture,
         disabled: integration.disabled,
         profile: integration.profile,
+        // Page-pick providers (Facebook, Instagram, LinkedIn Page, YouTube, ...)
+        // save a placeholder integration with the user's own name until the
+        // Page or channel is chosen. Expose that state so API clients can wait
+        // for the pick instead of treating the placeholder as connected.
+        inBetweenSteps: !!integration.inBetweenSteps,
+        refreshNeeded: !!integration.refreshNeeded,
         customer: integration.customer
           ? {
               id: integration.customer.id,
