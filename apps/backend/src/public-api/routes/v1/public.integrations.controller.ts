@@ -363,7 +363,8 @@ export class PublicIntegrationsController {
   async getIntegrationUrl(
     @Param('integration') integration: string,
     @Query('refresh') refresh: string,
-    @GetOrgFromRequest() org: Organization
+    @GetOrgFromRequest() org: Organization,
+    @Query('singlePage') singlePage?: string
   ) {
     Sentry.metrics.count('public_api-request', 1);
     if (
@@ -421,6 +422,12 @@ export class PublicIntegrationsController {
         'EX',
         3600
       );
+      // Opt-in: keep the page picker to one Page or channel, like a connect
+      // link without allowMultiple. API callers that track one new channel
+      // per connection need this; without the flag nothing changes.
+      if (singlePage === 'true') {
+        await ioRedis.set(`singlePage:${state}`, '1', 'EX', 3600);
+      }
 
       return { url };
     } catch (err) {
